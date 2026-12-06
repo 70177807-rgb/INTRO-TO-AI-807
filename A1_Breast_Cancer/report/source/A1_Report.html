@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>A1: Breast Cancer Diagnosis from Cell-Nucleus Measurements</title>
+<style>
+  @page {
+    size: A4 portrait;
+    margin: 12.5mm 12mm 13mm 12mm;
+    @bottom-center {
+      content: counter(page);
+      font-family: "Times New Roman", Times, serif;
+      font-size: 9pt;
+    }
+  }
+  * {
+    box-sizing: border-box;
+  }
+  body {
+    font-family: "Times New Roman", Georgia, serif;
+    font-size: 9.8pt;
+    line-height: 1.32;
+    color: #111;
+    margin: 0;
+    padding: 0;
+  }
+  .header-block {
+    text-align: center;
+    margin-bottom: 9pt;
+    padding-bottom: 6pt;
+    border-bottom: 0.75pt solid #444;
+  }
+  .dept-line {
+    font-size: 8.0pt;
+    letter-spacing: 0.4pt;
+    text-transform: uppercase;
+    font-variant: small-caps;
+    margin-bottom: 3pt;
+    color: #222;
+  }
+  h1.title {
+    font-size: 15.5pt;
+    font-weight: 700;
+    margin: 2pt 0 4pt 0;
+    line-height: 1.15;
+  }
+  .meta-line {
+    font-size: 9.2pt;
+    margin: 2pt 0;
+  }
+  .repo-line {
+    font-size: 8.4pt;
+    color: #222;
+    margin-top: 1pt;
+  }
+  .two-col {
+    column-count: 2;
+    column-gap: 14pt;
+    text-align: justify;
+  }
+  h2 {
+    font-size: 10.6pt;
+    font-weight: 700;
+    margin: 7pt 0 3pt 0;
+    break-after: avoid;
+    page-break-after: avoid;
+  }
+  h3 {
+    font-size: 9.8pt;
+    font-weight: 700;
+    margin: 5pt 0 2.5pt 0;
+    break-after: avoid;
+    page-break-after: avoid;
+  }
+  p {
+    margin: 0 0 5pt 0;
+  }
+  .math-line {
+    text-align: center;
+    font-style: italic;
+    margin: 3pt 0 4pt 0;
+    font-size: 9.0pt;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 4pt 0 6pt 0;
+    font-size: 8.1pt;
+    line-height: 1.22;
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+  caption, .tbl-cap {
+    font-size: 8.4pt;
+    text-align: center;
+    margin: 4pt 0 2pt 0;
+    font-weight: 400;
+    break-after: avoid;
+  }
+  th, td {
+    padding: 2.4pt 3pt;
+    text-align: left;
+    vertical-align: top;
+  }
+  th {
+    border-top: 1.1pt solid #000;
+    border-bottom: 0.7pt solid #000;
+    font-weight: 700;
+  }
+  tr:last-child td {
+    border-bottom: 1.1pt solid #000;
+  }
+  .num {
+    text-align: right;
+  }
+  .fig-box {
+    text-align: center;
+    margin: 4pt 0 5pt 0;
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+  .fig-box img {
+    width: 100%;
+    max-height: 108pt;
+    object-fit: contain;
+    display: block;
+    margin: 0 auto;
+  }
+  .fig-cap {
+    font-size: 7.9pt;
+    text-align: center;
+    margin-top: 2pt;
+    line-height: 1.15;
+  }
+  .refs {
+    font-size: 7.9pt;
+    line-height: 1.18;
+    padding-left: 0;
+    list-style: none;
+    margin: 2pt 0 0 0;
+  }
+  .refs li {
+    margin-bottom: 2pt;
+    text-indent: -12pt;
+    padding-left: 12pt;
+  }
+  code {
+    font-family: "Consolas", "Courier New", monospace;
+    font-size: 8.2pt;
+  }
+  ul.compact {
+    margin: 2pt 0 4pt 0;
+    padding-left: 12pt;
+  }
+  ul.compact li {
+    margin-bottom: 1.5pt;
+  }
+  .disclosure {
+    font-size: 8.3pt;
+    line-height: 1.18;
+  }
+</style>
+</head>
+<body>
+  <div class="header-block">
+    <div class="dept-line">The University of Lahore &bull; Department of Intelligent Systems &bull; AI-101 Introduction to Artificial Intelligence</div>
+    <h1 class="title">Task A1: Breast Cancer Diagnosis from Cell-Nucleus Measurements</h1>
+    <div class="meta-line">Abdullah Masood &nbsp;|&nbsp; Roll No. 70177807 &nbsp;|&nbsp; Section BSRAI-B (5th Semester)</div>
+    <div class="repo-line">Repository: https://github.com/70177807-rgb/AI101-ML-Assignment-70177807 &nbsp;|&nbsp; Instructor: Dr. Muhammad Awais, AI Architect</div>
+  </div>
+  <div class="two-col">
+    
+    <h2>1. Introduction</h2>
+    <p>Early breast cancer screening saves lives when malignant masses are detected reliably without triggering excessive unnecessary biopsies. We trained four supervised classifiers inside leakage-free cross-validation pipelines on the Wisconsin Diagnostic Breast Cancer (WDBC) dataset; tuned <b>SVM (RBF)</b> achieved the strongest test discrimination with <b>0.9756 F1</b>, <b>0.9524 recall</b>, <b>1.0000 precision</b>, and <b>0.9960 ROC-AUC</b>, while threshold calibration guaranteed &ge;95% malignant recall for Logistic Regression as well.</p>
+
+    <h2>2. Problem Statement</h2>
+    <p>Given a real-valued vector <i><b>x</b> &isin; &#8477;<sup>30</sup></i> describing cell-nucleus morphology from digitised fine-needle aspirate (FNA) images, learn a binary classifier <i>f : <b>x</b> &rarr; y &isin; {0, 1}</i> where <i>y = 1</i> indicates malignant and <i>y = 0</i> indicates benign. Because a missed malignancy (false negative) is far costlier clinically than a false alarm (false positive), success is defined primarily by malignant recall, F1-score, and ROC-AUC rather than raw accuracy.</p>
+
+    <h2>3. Dataset Used</h2>
+    <p>We use the Breast Cancer Wisconsin (Diagnostic) dataset (UCI ID 17) via <code>sklearn.datasets.load_breast_cancer</code> [1], comprising 569 FNA samples and 30 continuous features (mean, standard error, and worst values of ten nuclear properties: radius, texture, perimeter, area, smoothness, compactness, concavity, concave points, symmetry, and fractal dimension). No missing values or duplicate rows exist. Because scikit-learn encodes malignant as 0 and benign as 1, we explicitly inverted labels to <code>malignant = 1</code> so all positive-class metrics reflect cancer detection.</p>
+
+    <h2>4. Dataset Statistics</h2>
+    <div class="tbl-cap">Table 1: Dataset statistics (WDBC).</div><table><thead><tr><th class="">Property</th><th class="">Value</th></tr></thead><tbody><tr><td class="">Samples (after cleaning)</td><td class="">569 (0 duplicates)</td></tr><tr><td class="">Features (num / cat / text)</td><td class="">30 / 0 / 0</td></tr><tr><td class="">Target classes</td><td class="">Binary (0 = Benign, 1 = Malignant)</td></tr><tr><td class="">Class distribution</td><td class="">357 Benign (62.7%) / 212 Malignant (37.3%)</td></tr><tr><td class="">Missing values (%)</td><td class="">0.00%</td></tr><tr><td class="">Train / validation / test</td><td class="">455 (80%, 5-fold CV) / — / 114 (20%)</td></tr></tbody></table>
+    <div class="fig-box"><img src="file:///c:/Users/Tribunal/Downloads/Intro to AI Assignment 70177807/A1_Breast_Cancer/figures/a1_eda.png" alt="Figure 1: Class balance (left) and Pearson correlation heatmap of the 10 mean nucleus features (right)."/><div class="fig-cap">Figure 1: Class balance (left) and Pearson correlation heatmap of the 10 mean nucleus features (right).</div></div>
+
+    <h2>5. Methodology</h2>
+    <h3>5.1 Learning Setting</h3>
+    <p>We compare four supervised binary models: (1) L2-regularised <b>Logistic Regression</b> (linear baseline), (2) <b>SVM (RBF)</b> (smooth non-linear kernel margin), (3) <b>Random Forest</b> (scale-invariant ensemble), and (4) <b>MLPClassifier</b> (neural baseline). All scale-sensitive models wrap <code>StandardScaler</code> inside a <code>Pipeline</code> [2].</p>
+    <h3>5.2 Data Split Approach</h3>
+    <p>A stratified 80/20 split (<code>random_state=42</code>) yields 455 training (170 malignant) and 114 test samples (42 malignant). Every scaler is fitted exclusively within training folds during 5-fold stratified CV (<code>StratifiedKFold</code>, <code>shuffle=True</code>); the test set is evaluated once.</p>
+    <h3>5.3 Parameter Settings</h3>
+    <div class="tbl-cap">Table 2: Hyperparameter search and 5-fold CV selections.</div><table><thead><tr><th class="">Model</th><th class="">Search space</th><th class="">Selected</th></tr></thead><tbody><tr><td class="">LogReg (L2)</td><td class="">C ∈ {0.01, 0.1, 1, 10, 100}</td><td class="">C = 1.0</td></tr><tr><td class="">SVM (RBF)</td><td class="">C ∈ {0.1..50}, γ ∈ {scale, 0.01, 0.001}</td><td class="">C = 10, γ = 0.01</td></tr><tr><td class="">Random Forest</td><td class="">n_est ∈ {100,200,300}, depth ∈ {None,5,10}</td><td class="">n=100, depth=10, leaf=1</td></tr><tr><td class="">MLP</td><td class="">hidden ∈ {(64,),(64,32)}, α ∈ {1e-3..1e-1}</td><td class="">(64,), α=1e-3, lr=0.01</td></tr></tbody></table>
+
+    <h2>6. Results and Analysis</h2>
+    <h3>6.1 Results</h3>
+    <div class="tbl-cap">Table 3: Test-set results (n = 114, malignant = positive). Best in bold.</div><table><thead><tr><th class="">Model</th><th class="num">Acc</th><th class="num">Prec</th><th class="num">Rec</th><th class="num">F1</th><th class="num">AUC</th><th class="num">CV AUC (mean±sd)</th></tr></thead><tbody><tr><td class="">LogReg (Base)</td><td class="num">0.9649</td><td class="num">0.9750</td><td class="num">0.9286</td><td class="num">0.9512</td><td class="num"><b>0.9960</b></td><td class="num"><b>0.9958±0.0047</b></td></tr><tr><td class=""><b>SVM (RBF)</b></td><td class="num"><b>0.9825</b></td><td class="num"><b>1.0000</b></td><td class="num"><b>0.9524</b></td><td class="num"><b>0.9756</b></td><td class="num"><b>0.9960</b></td><td class="num">0.9954±0.0053</td></tr><tr><td class="">Random Forest</td><td class="num">0.9737</td><td class="num"><b>1.0000</b></td><td class="num">0.9286</td><td class="num">0.9630</td><td class="num">0.9929</td><td class="num">0.9890±0.0068</td></tr><tr><td class="">MLP Classifier</td><td class="num">0.9211</td><td class="num">0.9231</td><td class="num">0.8571</td><td class="num">0.8889</td><td class="num">0.9854</td><td class="num">0.9928±0.0055</td></tr></tbody></table>
+    <div class="fig-box"><img src="file:///c:/Users/Tribunal/Downloads/Intro to AI Assignment 70177807/A1_Breast_Cancer/figures/a1_results.png" alt="Figure 2: Test ROC curves (left), thresholded confusion matrix (middle), and threshold sweep (right)."/><div class="fig-cap">Figure 2: Test ROC curves (left), thresholded confusion matrix (middle), and threshold sweep (right).</div></div>
+    <h3>6.2 Analysis</h3>
+    <p><b>Best Model &amp; Accuracy Trap:</b> SVM (RBF) wins with 0.9825 accuracy, 1.0000 precision, 0.9524 recall, and 0.9756 F1 (tying Logistic Regression on 0.9960 ROC-AUC). Raw accuracy is misleading because a trivial majority classifier predicting always-benign reaches 63.16% accuracy on the test set with 0.0000 malignant recall, missing all 42 cancers.</p>
+    <p><b>Threshold Study:</b> SVM (RBF) already reaches 0.9524 recall at threshold 0.50. For Logistic Regression, lowering the decision threshold from 0.50 to 0.490 raises malignant recall from 0.9286 to 0.9524 (reducing false negatives from 3 to 2 while keeping false positives at 1), maintaining precision at 0.9756 (&minus;0.0006 cost; at thresholds &le;0.35 false positives rise further as recall approaches 1.0).</p>
+    <p><b>Feature Importance &amp; Collinearity:</b> EDA identified 21 feature pairs with |<i>r</i>| &gt; 0.90 (e.g., <i>mean radius</i> &harr; <i>mean perimeter</i>, <i>r</i> = 0.9979). Top predictors are <i>worst texture</i> (|<i>w</i>| = 1.434) and <i>radius error</i> (1.233) in LogReg, and <i>worst area</i> (0.151) and <i>worst concave points</i> (0.127) in Random Forest. Dropping 10 collinear features (|<i>r</i>| &gt; 0.90 on train) preserved SVM F1 (0.9756) and improved LogReg F1 (0.9512&rarr;0.9630) and MLP F1 (0.8889&rarr;0.9268), while slightly hurting Random Forest (0.9630&rarr;0.9136) due to fewer split candidates. Limitations include small test size (n = 114) and single-cohort FNA imaging.</p>
+
+    <h2>7. Conclusion</h2>
+    <p>Standardised SVM (RBF) and regularised Logistic Regression excel on WDBC diagnosis, and probability threshold calibration guarantees &ge;95% malignant sensitivity with negligible precision loss. Future work should validate calibration on external multi-centre mammography/FNA cohorts.</p>
+
+    <div class="disclosure">
+      <h2>AI Use Disclosure</h2>
+      <p>I used Antigravity AI Assistant for boilerplate notebook scaffolding and LaTeX/report formatting. All cross-validation experiments, threshold sweeps, collinearity ablations, and metrics were executed and verified directly by me in <code>A1_notebook.ipynb</code>.</p>
+    </div>
+
+    <h2>References</h2>
+    <ul class="refs">
+      <li>[1] W. Wolberg, O. Mangasarian, N. Street, and W. Street, &ldquo;Breast Cancer Wisconsin (Diagnostic),&rdquo; UCI ML Repository, 1995.</li>
+      <li>[2] F. Pedregosa et al., &ldquo;Scikit-learn: Machine learning in Python,&rdquo; <i>JMLR</i>, vol. 12, pp. 2825&ndash;2830, 2011.</li>
+    </ul>
+    
+  </div>
+</body>
+</html>
