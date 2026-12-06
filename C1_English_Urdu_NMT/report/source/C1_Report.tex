@@ -1,0 +1,134 @@
+\documentclass[10pt,conference,a4paper]{IEEEtran}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{hyperref}
+\usepackage{balance}
+
+\begin{document}
+
+\twocolumn[
+\begin{center}
+{\small \textsc{The University of Lahore $\bullet$ Department of Intelligent Systems $\bullet$ AI-101 Introduction to Artificial Intelligence}}\\[3pt]
+{\LARGE \textbf{Task C1: English-to-Urdu Neural Machine Translation}}\\[4pt]
+{\normalsize Abdullah Masood \quad|\quad Roll No.\ 70177807 \quad|\quad Section BSRAI-B (5th Semester)}\\[2pt]
+{\footnotesize Repository: \url{https://github.com/70177807-rgb/AI101-ML-Assignment-70177807} \quad|\quad Instructor: Dr.\ Muhammad Awais, AI Architect}
+\end{center}
+\vspace{4pt}\hrule\vspace{6pt}
+]
+
+\section{Introduction}
+English-to-Urdu neural machine translation must reconcile SVO left-to-right English syntax with SOV right-to-left Urdu word order and rich morphology on noisy web bitext. After cleaning OPUS-100 from 753,913 to 431,215 pairs, our 50k-subset Bi-GRU Bahdanau model reached \textbf{2.63 sacreBLEU} (\textbf{15.37 chrF}) with beam search (\textit{k}=4), compared to \textbf{26.70 sacreBLEU} (\textbf{44.22 chrF}) for pretrained \texttt{opus-mt-en-ur} (MarianMT).
+
+\section{Problem Statement}
+Given an English token sequence \textit{\textbf{x} = (x$_{1}$, …, x$_{S}$)}, learn a conditional seq2seq generator \textit{f : \textbf{x} $\rightarrow$ \textbf{y} = (y$_{1}$, …, y$_{T}$)} producing fluent Urdu translations. Success is measured by corpus \textbf{sacreBLEU} and \textbf{chrF} across the official 2,000-pair test set under strict SVO$\rightarrow$SOV reordering.
+
+\section{Dataset Used}
+We use \texttt{Helsinki-NLP/opus-100} (\texttt{en-ur}) [1]. Sequential cleaning removed 29,505 duplicates, 4,718 ratio>3 pairs, 287,124 sentences >30 words, and 1,351 non-Urdu targets (753,913$\rightarrow$431,215), from which 50,000 pairs were sampled (\texttt{seed=42}). We chose 8,000-merge SentencePiece BPE over capped word vocabularies to handle Urdu suffixes without word-level OOV (4.75\%).
+
+\section{Dataset Statistics}
+\begin{table}[t]
+\centering
+\caption{Dataset statistics (OPUS-100 en–ur).}
+\begin{tabular}{lr}
+\toprule
+Property & Value \\
+\midrule
+Raw $\rightarrow$ cleaned train pool & 753,913 $\rightarrow$ 431,215 (50,000 sampled) \\
+Val / test pairs & 1,708 (cleaned from 2,000) / 2,000 (intact) \\
+Length (mean / median words) & En: 13.83 / 13  |  Ur: 15.98 / 15 \\
+Word vocab / Test word OOV & En: 32,004 (6.01\%)  |  Ur: 19,805 (4.75\%) \\
+BPE vocab (SentencePiece) & 8,000 / 8,000 (0\% subword OOV) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{../../figures/c1_eda.png}
+\caption{Cleaned En/Ur word-length distributions (left) and 5-step OPUS-100 cleaning funnel (right).}
+\end{figure}
+
+\section{Methodology}
+\subsection{Learning Setting \& Split}
+Supervised seq2seq NMT comparing (1) a 11.08M-param Bi-GRU encoder + GRU Bahdanau-attention decoder trained from scratch on CPU (16 cores, 8 threads) with teacher forcing (0.6) and early stopping (best val loss 6.4746 at epoch 2), and (2) pretrained \texttt{Helsinki-NLP/opus-mt-en-ur} [2]. BPE vocabularies fit solely on the 50k train subset; official val/test splits prevent leakage.
+
+\subsection{Parameter Settings}
+\begin{table}[t]
+\centering
+\caption{Model architectures \& training settings (16-core CPU).}
+\begin{tabular}{lrr}
+\toprule
+Model & Architecture \& Hyperparameters & Train Time \\
+\midrule
+Model 1 (Scratch) & Bi-GRU enc (192$\times$2) + GRU dec (256) + Bahdanau attn, emb=192, Adam lr=1.5e-3, bs=128, TF=0.6, early stop ep 4 (best ep 2) & 1,877.9 s (31.3 min) \\
+Model 2 (Pretrained) & \texttt{Helsinki-NLP/opus-mt-en-ur} (MarianMT), beam=2 eval on 2,000 test pairs & 308.2 s (eval) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Results and Analysis}
+\subsection{Results}
+\begin{table}[t]
+\centering
+\caption{Test-set results on 2,000 OPUS-100 pairs \& length-bucket BLEU.}
+\begin{tabular}{lrrrrr}
+\toprule
+Model / Decoding & sacreBLEU & chrF & 1–5w & 11–20w & 21+w \\
+\midrule
+Model 1 (Greedy) & 2.48 & 14.73 & — & — & — \\
+Model 1 (Beam k=4) & 2.63 & 15.37 & 3.17 & 4.05 & 1.87 \\
+\textbf{Model 2 (MarianMT)} & \textbf{26.70} & \textbf{44.22} & \textbf{30.51} & \textbf{26.57} & \textbf{26.34} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{../../figures/c1_results.png}
+\caption{Model 1 train/val loss (left) and sacreBLEU across source sentence-length buckets (right).}
+\end{figure}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{../../figures/c1_attention.png}
+\caption{Bahdanau attention heatmaps on two test sentences showing OOV capitalization vs. verb alignment.}
+\end{figure}
+
+\begin{table}[t]
+\centering
+\caption{Sample English$\rightarrow$Urdu test translations (from 10 logged examples).}
+\begin{tabular}{lrrr}
+\toprule
+Source (English) & Reference (Urdu) & Model 1 (Beam k=4) & Model 2 (MarianMT) \\
+\midrule
+He created man & انسان کو پیدا کیا ہے & جس نے انسان کو پیدا کیا۔ & اسی نے انسان کو پیدا کیا۔ \\
+I'm really, really scared, dad! & میں واقعی ہوں، واقعی ڈر، والد صاحب! & مجھے مجھے پتا رہا ہے... & میں واقعی ہوں، واقعی ڈر، والد صاحب! \\
+WHEN THE SKY is split asunder, & جب آسمان شگافتہ ہوجائے گا & اور بہت بڑی کامیابی ہے & جب آسمان پھٹ جائے گا \\
+My 50 hours of community service meant cleaning a city I didn't care about. & ...کمیونٹی کی خدمت میری 50 گھنٹے & مجھے میرے گھر والوں کے لئے میں ہے. & کمیونٹی سروس کے 50 گھنٹے کا مطلب تھا کہ میں نے اس شہر کی صفائی نہیں کی تھی. \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Analysis}
+\textbf{Pretrained Gap \& Contamination:} MarianMT leads by 24.07 BLEU (26.70 vs. 2.63) because it is a 6-layer Transformer trained on millions of OPUS parallel sentences rather than 50k noisy subtitle pairs, and likely had in-domain OPUS overlap (possible test contamination, visible in exact-match subtitle outputs like Example 8).
+
+\textbf{Dominant Errors \& Length Effect:} Model 1 fails primarily from (1) \textit{unseen uppercase BPE tokens} producing \texttt{⁇} on all-caps subtitles (e.g., \textit{“UM, HE'S MY MOM'S BOYFRIEND”}), (2) \textit{hallucination/topic drift} from noisy religious/subtitle training mixtures (e.g., Example 5), and (3) \textit{word repetition} (Example 3). Beam search (\textit{k}=4) improves over greedy (+0.15 BLEU, +0.64 chrF), while Model 1 quality collapses on long sentences (21+ words: 1.87 BLEU vs. 4.05 at 11–20 words) due to fixed recurrent bottleneck capacity. Limitations include 50k subset size and lack of lowercasing.
+
+\section{Conclusion}
+Data cleaning removes 42.8\% noisy OPUS-100 pairs, and beam search lifts our Bi-GRU Bahdanau model to 2.63 BLEU, though pretrained MarianMT (26.70 BLEU) dominates. Lowercasing source text, training on 100k+ pairs, and using Transformer self-attention would close the gap.
+
+\section*{AI Use Disclosure}
+I used Antigravity AI Assistant for PyTorch seq2seq boilerplate and report formatting. All OPUS-100 cleaning, SentencePiece training, Bi-GRU training, MarianMT evaluation, and attention heatmaps were executed in \texttt{C1\_notebook.ipynb}.
+
+\section*{References}
+\begin{thebibliography}{9}
+\bibitem{ref1} B. Zhang et al., “Improving massively multilingual neural machine translation and zero-shot translation,” \textit{ACL}, 2020.
+\bibitem{ref2} J. Tiedemann and S. Thottingal, “OPUS-MT — Building open translation services for the World,” \textit{EAMT}, 2020.
+\end{thebibliography}
+
+
+\balance
+\end{document}

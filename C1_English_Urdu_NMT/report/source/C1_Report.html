@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>C1: English-to-Urdu Neural Machine Translation</title>
+<style>
+  @page {
+    size: A4 portrait;
+    margin: 12.5mm 12mm 13mm 12mm;
+    @bottom-center {
+      content: counter(page);
+      font-family: "Times New Roman", Times, serif;
+      font-size: 9pt;
+    }
+  }
+  * {
+    box-sizing: border-box;
+  }
+  body {
+    font-family: "Times New Roman", Georgia, serif;
+    font-size: 9.8pt;
+    line-height: 1.32;
+    color: #111;
+    margin: 0;
+    padding: 0;
+  }
+  .header-block {
+    text-align: center;
+    margin-bottom: 9pt;
+    padding-bottom: 6pt;
+    border-bottom: 0.75pt solid #444;
+  }
+  .dept-line {
+    font-size: 8.0pt;
+    letter-spacing: 0.4pt;
+    text-transform: uppercase;
+    font-variant: small-caps;
+    margin-bottom: 3pt;
+    color: #222;
+  }
+  h1.title {
+    font-size: 15.5pt;
+    font-weight: 700;
+    margin: 2pt 0 4pt 0;
+    line-height: 1.15;
+  }
+  .meta-line {
+    font-size: 9.2pt;
+    margin: 2pt 0;
+  }
+  .repo-line {
+    font-size: 8.4pt;
+    color: #222;
+    margin-top: 1pt;
+  }
+  .two-col {
+    column-count: 2;
+    column-gap: 14pt;
+    text-align: justify;
+  }
+  h2 {
+    font-size: 10.6pt;
+    font-weight: 700;
+    margin: 7pt 0 3pt 0;
+    break-after: avoid;
+    page-break-after: avoid;
+  }
+  h3 {
+    font-size: 9.8pt;
+    font-weight: 700;
+    margin: 5pt 0 2.5pt 0;
+    break-after: avoid;
+    page-break-after: avoid;
+  }
+  p {
+    margin: 0 0 5pt 0;
+  }
+  .math-line {
+    text-align: center;
+    font-style: italic;
+    margin: 3pt 0 4pt 0;
+    font-size: 9.0pt;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 4pt 0 6pt 0;
+    font-size: 8.1pt;
+    line-height: 1.22;
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+  caption, .tbl-cap {
+    font-size: 8.4pt;
+    text-align: center;
+    margin: 4pt 0 2pt 0;
+    font-weight: 400;
+    break-after: avoid;
+  }
+  th, td {
+    padding: 2.4pt 3pt;
+    text-align: left;
+    vertical-align: top;
+  }
+  th {
+    border-top: 1.1pt solid #000;
+    border-bottom: 0.7pt solid #000;
+    font-weight: 700;
+  }
+  tr:last-child td {
+    border-bottom: 1.1pt solid #000;
+  }
+  .num {
+    text-align: right;
+  }
+  .fig-box {
+    text-align: center;
+    margin: 4pt 0 5pt 0;
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+  .fig-box img {
+    width: 100%;
+    max-height: 84pt;
+    object-fit: contain;
+    display: block;
+    margin: 0 auto;
+  }
+  .fig-cap {
+    font-size: 7.9pt;
+    text-align: center;
+    margin-top: 2pt;
+    line-height: 1.15;
+  }
+  .refs {
+    font-size: 7.9pt;
+    line-height: 1.18;
+    padding-left: 0;
+    list-style: none;
+    margin: 2pt 0 0 0;
+  }
+  .refs li {
+    margin-bottom: 2pt;
+    text-indent: -12pt;
+    padding-left: 12pt;
+  }
+  code {
+    font-family: "Consolas", "Courier New", monospace;
+    font-size: 8.2pt;
+  }
+  ul.compact {
+    margin: 2pt 0 4pt 0;
+    padding-left: 12pt;
+  }
+  ul.compact li {
+    margin-bottom: 1.5pt;
+  }
+  .disclosure {
+    font-size: 8.3pt;
+    line-height: 1.18;
+  }
+</style>
+</head>
+<body>
+  <div class="header-block">
+    <div class="dept-line">The University of Lahore &bull; Department of Intelligent Systems &bull; AI-101 Introduction to Artificial Intelligence</div>
+    <h1 class="title">Task C1: English-to-Urdu Neural Machine Translation</h1>
+    <div class="meta-line">Abdullah Masood &nbsp;|&nbsp; Roll No. 70177807 &nbsp;|&nbsp; Section BSRAI-B (5th Semester)</div>
+    <div class="repo-line">Repository: https://github.com/70177807-rgb/AI101-ML-Assignment-70177807 &nbsp;|&nbsp; Instructor: Dr. Muhammad Awais, AI Architect</div>
+  </div>
+  <div class="two-col">
+    
+    <h2>1. Introduction</h2>
+    <p>English-to-Urdu neural machine translation must reconcile SVO left-to-right English syntax with SOV right-to-left Urdu word order and rich morphology on noisy web bitext. After cleaning OPUS-100 from 753,913 to 431,215 pairs, our 50k-subset Bi-GRU Bahdanau model reached <b>2.63 sacreBLEU</b> (<b>15.37 chrF</b>) with beam search (<i>k</i>=4), compared to <b>26.70 sacreBLEU</b> (<b>44.22 chrF</b>) for pretrained <code>opus-mt-en-ur</code> (MarianMT).</p>
+
+    <h2>2. Problem Statement</h2>
+    <p>Given an English token sequence <i><b>x</b> = (x<sub>1</sub>, &hellip;, x<sub>S</sub>)</i>, learn a conditional seq2seq generator <i>f : <b>x</b> &rarr; <b>y</b> = (y<sub>1</sub>, &hellip;, y<sub>T</sub>)</i> producing fluent Urdu translations. Success is measured by corpus <b>sacreBLEU</b> and <b>chrF</b> across the official 2,000-pair test set under strict SVO&rarr;SOV reordering.</p>
+
+    <h2>3. Dataset Used</h2>
+    <p>We use <code>Helsinki-NLP/opus-100</code> (<code>en-ur</code>) [1]. Sequential cleaning removed 29,505 duplicates, 4,718 ratio&gt;3 pairs, 287,124 sentences &gt;30 words, and 1,351 non-Urdu targets (753,913&rarr;431,215), from which 50,000 pairs were sampled (<code>seed=42</code>). We chose 8,000-merge SentencePiece BPE over capped word vocabularies to handle Urdu suffixes without word-level OOV (4.75%).</p>
+
+    <h2>4. Dataset Statistics</h2>
+    <div class="tbl-cap">Table 1: Dataset statistics (OPUS-100 en–ur).</div><table><thead><tr><th class="">Property</th><th class="">Value</th></tr></thead><tbody><tr><td class="">Raw &rarr; cleaned train pool</td><td class="">753,913 &rarr; 431,215 (50,000 sampled)</td></tr><tr><td class="">Val / test pairs</td><td class="">1,708 (cleaned from 2,000) / 2,000 (intact)</td></tr><tr><td class="">Length (mean / median words)</td><td class="">En: 13.83 / 13 &nbsp;|&nbsp; Ur: 15.98 / 15</td></tr><tr><td class="">Word vocab / Test word OOV</td><td class="">En: 32,004 (6.01%) &nbsp;|&nbsp; Ur: 19,805 (4.75%)</td></tr><tr><td class="">BPE vocab (SentencePiece)</td><td class="">8,000 / 8,000 (0% subword OOV)</td></tr></tbody></table>
+    <div class="fig-box"><img src="file:///c:/Users/Tribunal/Downloads/Intro to AI Assignment 70177807/C1_English_Urdu_NMT/figures/c1_eda.png" alt="Figure 1: Cleaned En/Ur word-length distributions (left) and 5-step OPUS-100 cleaning funnel (right)."/><div class="fig-cap">Figure 1: Cleaned En/Ur word-length distributions (left) and 5-step OPUS-100 cleaning funnel (right).</div></div>
+
+    <h2>5. Methodology</h2>
+    <h3>5.1 Learning Setting &amp; Split</h3>
+    <p>Supervised seq2seq NMT comparing (1) a 11.08M-param Bi-GRU encoder + GRU Bahdanau-attention decoder trained from scratch on CPU (16 cores, 8 threads) with teacher forcing (0.6) and early stopping (best val loss 6.4746 at epoch 2), and (2) pretrained <code>Helsinki-NLP/opus-mt-en-ur</code> [2]. BPE vocabularies fit solely on the 50k train subset; official val/test splits prevent leakage.</p>
+    <h3>5.2 Parameter Settings</h3>
+    <div class="tbl-cap">Table 2: Model architectures &amp; training settings (16-core CPU).</div><table><thead><tr><th class="">Model</th><th class="">Architecture &amp; Hyperparameters</th><th class="">Train Time</th></tr></thead><tbody><tr><td class="">Model 1 (Scratch)</td><td class="">Bi-GRU enc (192&times;2) + GRU dec (256) + Bahdanau attn, emb=192, Adam lr=1.5e-3, bs=128, TF=0.6, early stop ep 4 (best ep 2)</td><td class="">1,877.9 s (31.3 min)</td></tr><tr><td class="">Model 2 (Pretrained)</td><td class=""><code>Helsinki-NLP/opus-mt-en-ur</code> (MarianMT), beam=2 eval on 2,000 test pairs</td><td class="">308.2 s (eval)</td></tr></tbody></table>
+
+    <h2>6. Results and Analysis</h2>
+    <h3>6.1 Results</h3>
+    <div class="tbl-cap">Table 3: Test-set results on 2,000 OPUS-100 pairs &amp; length-bucket BLEU.</div><table><thead><tr><th class="">Model / Decoding</th><th class="num">sacreBLEU</th><th class="num">chrF</th><th class="num">1–5w</th><th class="num">11–20w</th><th class="num">21+w</th></tr></thead><tbody><tr><td class="">Model 1 (Greedy)</td><td class="num">2.48</td><td class="num">14.73</td><td class="num">&mdash;</td><td class="num">&mdash;</td><td class="num">&mdash;</td></tr><tr><td class="">Model 1 (Beam k=4)</td><td class="num">2.63</td><td class="num">15.37</td><td class="num">3.17</td><td class="num">4.05</td><td class="num">1.87</td></tr><tr><td class=""><b>Model 2 (MarianMT)</b></td><td class="num"><b>26.70</b></td><td class="num"><b>44.22</b></td><td class="num"><b>30.51</b></td><td class="num"><b>26.57</b></td><td class="num"><b>26.34</b></td></tr></tbody></table>
+    <div class="fig-box"><img src="file:///c:/Users/Tribunal/Downloads/Intro to AI Assignment 70177807/C1_English_Urdu_NMT/figures/c1_results.png" alt="Figure 2: Model 1 train/val loss (left) and sacreBLEU across source sentence-length buckets (right)."/><div class="fig-cap">Figure 2: Model 1 train/val loss (left) and sacreBLEU across source sentence-length buckets (right).</div></div>
+    <div class="fig-box"><img src="file:///c:/Users/Tribunal/Downloads/Intro to AI Assignment 70177807/C1_English_Urdu_NMT/figures/c1_attention.png" alt="Figure 3: Bahdanau attention heatmaps on two test sentences showing OOV capitalization vs. verb alignment."/><div class="fig-cap">Figure 3: Bahdanau attention heatmaps on two test sentences showing OOV capitalization vs. verb alignment.</div></div>
+    <div class="tbl-cap">Table 4: Sample English&rarr;Urdu test translations (from 10 logged examples).</div><table><thead><tr><th class="">Source (English)</th><th class="">Reference (Urdu)</th><th class="">Model 1 (Beam k=4)</th><th class="">Model 2 (MarianMT)</th></tr></thead><tbody><tr><td class="">He created man</td><td class=""><span dir='rtl'>انسان کو پیدا کیا ہے</span></td><td class=""><span dir='rtl'>جس نے انسان کو پیدا کیا۔</span></td><td class=""><span dir='rtl'>اسی نے انسان کو پیدا کیا۔</span></td></tr><tr><td class="">I'm really, really scared, dad!</td><td class=""><span dir='rtl'>میں واقعی ہوں، واقعی ڈر، والد صاحب!</span></td><td class=""><span dir='rtl'>مجھے مجھے پتا رہا ہے...</span></td><td class=""><span dir='rtl'>میں واقعی ہوں، واقعی ڈر، والد صاحب!</span></td></tr><tr><td class="">WHEN THE SKY is split asunder,</td><td class=""><span dir='rtl'>جب آسمان شگافتہ ہوجائے گا</span></td><td class=""><span dir='rtl'>اور بہت بڑی کامیابی ہے</span></td><td class=""><span dir='rtl'>جب آسمان پھٹ جائے گا</span></td></tr><tr><td class="">My 50 hours of community service meant cleaning a city I didn't care about.</td><td class=""><span dir='rtl'>...کمیونٹی کی خدمت میری 50 گھنٹے</span></td><td class=""><span dir='rtl'>مجھے میرے گھر والوں کے لئے میں ہے.</span></td><td class=""><span dir='rtl'>کمیونٹی سروس کے 50 گھنٹے کا مطلب تھا کہ میں نے اس شہر کی صفائی نہیں کی تھی.</span></td></tr></tbody></table>
+    <h3>6.2 Analysis</h3>
+    <p><b>Pretrained Gap &amp; Contamination:</b> MarianMT leads by 24.07 BLEU (26.70 vs. 2.63) because it is a 6-layer Transformer trained on millions of OPUS parallel sentences rather than 50k noisy subtitle pairs, and likely had in-domain OPUS overlap (possible test contamination, visible in exact-match subtitle outputs like Example 8).</p>
+    <p><b>Dominant Errors &amp; Length Effect:</b> Model 1 fails primarily from (1) <i>unseen uppercase BPE tokens</i> producing <code>&#x2047;</code> on all-caps subtitles (e.g., <i>&ldquo;UM, HE'S MY MOM'S BOYFRIEND&rdquo;</i>), (2) <i>hallucination/topic drift</i> from noisy religious/subtitle training mixtures (e.g., Example 5), and (3) <i>word repetition</i> (Example 3). Beam search (<i>k</i>=4) improves over greedy (+0.15 BLEU, +0.64 chrF), while Model 1 quality collapses on long sentences (21+ words: 1.87 BLEU vs. 4.05 at 11&ndash;20 words) due to fixed recurrent bottleneck capacity. Limitations include 50k subset size and lack of lowercasing.</p>
+
+    <h2>7. Conclusion</h2>
+    <p>Data cleaning removes 42.8% noisy OPUS-100 pairs, and beam search lifts our Bi-GRU Bahdanau model to 2.63 BLEU, though pretrained MarianMT (26.70 BLEU) dominates. Lowercasing source text, training on 100k+ pairs, and using Transformer self-attention would close the gap.</p>
+
+    <div class="disclosure">
+      <h2>AI Use Disclosure</h2>
+      <p>I used Antigravity AI Assistant for PyTorch seq2seq boilerplate and report formatting. All OPUS-100 cleaning, SentencePiece training, Bi-GRU training, MarianMT evaluation, and attention heatmaps were executed in <code>C1_notebook.ipynb</code>.</p>
+    </div>
+
+    <h2>References</h2>
+    <ul class="refs">
+      <li>[1] B. Zhang et al., &ldquo;Improving massively multilingual neural machine translation and zero-shot translation,&rdquo; <i>ACL</i>, 2020.</li>
+      <li>[2] J. Tiedemann and S. Thottingal, &ldquo;OPUS-MT &mdash; Building open translation services for the World,&rdquo; <i>EAMT</i>, 2020.</li>
+    </ul>
+    
+  </div>
+</body>
+</html>
