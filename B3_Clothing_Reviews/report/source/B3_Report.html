@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>B3: Predicting Star Ratings of E-Commerce Clothing Reviews</title>
+<style>
+  @page {
+    size: A4 portrait;
+    margin: 12.5mm 12mm 13mm 12mm;
+    @bottom-center {
+      content: counter(page);
+      font-family: "Times New Roman", Times, serif;
+      font-size: 9pt;
+    }
+  }
+  * {
+    box-sizing: border-box;
+  }
+  body {
+    font-family: "Times New Roman", Georgia, serif;
+    font-size: 9.8pt;
+    line-height: 1.32;
+    color: #111;
+    margin: 0;
+    padding: 0;
+  }
+  .header-block {
+    text-align: center;
+    margin-bottom: 9pt;
+    padding-bottom: 6pt;
+    border-bottom: 0.75pt solid #444;
+  }
+  .dept-line {
+    font-size: 8.0pt;
+    letter-spacing: 0.4pt;
+    text-transform: uppercase;
+    font-variant: small-caps;
+    margin-bottom: 3pt;
+    color: #222;
+  }
+  h1.title {
+    font-size: 15.5pt;
+    font-weight: 700;
+    margin: 2pt 0 4pt 0;
+    line-height: 1.15;
+  }
+  .meta-line {
+    font-size: 9.2pt;
+    margin: 2pt 0;
+  }
+  .repo-line {
+    font-size: 8.4pt;
+    color: #222;
+    margin-top: 1pt;
+  }
+  .two-col {
+    column-count: 2;
+    column-gap: 14pt;
+    text-align: justify;
+  }
+  h2 {
+    font-size: 10.6pt;
+    font-weight: 700;
+    margin: 7pt 0 3pt 0;
+    break-after: avoid;
+    page-break-after: avoid;
+  }
+  h3 {
+    font-size: 9.8pt;
+    font-weight: 700;
+    margin: 5pt 0 2.5pt 0;
+    break-after: avoid;
+    page-break-after: avoid;
+  }
+  p {
+    margin: 0 0 5pt 0;
+  }
+  .math-line {
+    text-align: center;
+    font-style: italic;
+    margin: 3pt 0 4pt 0;
+    font-size: 9.0pt;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 4pt 0 6pt 0;
+    font-size: 8.1pt;
+    line-height: 1.22;
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+  caption, .tbl-cap {
+    font-size: 8.4pt;
+    text-align: center;
+    margin: 4pt 0 2pt 0;
+    font-weight: 400;
+    break-after: avoid;
+  }
+  th, td {
+    padding: 2.4pt 3pt;
+    text-align: left;
+    vertical-align: top;
+  }
+  th {
+    border-top: 1.1pt solid #000;
+    border-bottom: 0.7pt solid #000;
+    font-weight: 700;
+  }
+  tr:last-child td {
+    border-bottom: 1.1pt solid #000;
+  }
+  .num {
+    text-align: right;
+  }
+  .fig-box {
+    text-align: center;
+    margin: 4pt 0 5pt 0;
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+  .fig-box img {
+    width: 100%;
+    max-height: 100pt;
+    object-fit: contain;
+    display: block;
+    margin: 0 auto;
+  }
+  .fig-cap {
+    font-size: 7.9pt;
+    text-align: center;
+    margin-top: 2pt;
+    line-height: 1.15;
+  }
+  .refs {
+    font-size: 7.9pt;
+    line-height: 1.18;
+    padding-left: 0;
+    list-style: none;
+    margin: 2pt 0 0 0;
+  }
+  .refs li {
+    margin-bottom: 2pt;
+    text-indent: -12pt;
+    padding-left: 12pt;
+  }
+  code {
+    font-family: "Consolas", "Courier New", monospace;
+    font-size: 8.2pt;
+  }
+  ul.compact {
+    margin: 2pt 0 4pt 0;
+    padding-left: 12pt;
+  }
+  ul.compact li {
+    margin-bottom: 1.5pt;
+  }
+  .disclosure {
+    font-size: 8.3pt;
+    line-height: 1.18;
+  }
+</style>
+</head>
+<body>
+  <div class="header-block">
+    <div class="dept-line">The University of Lahore &bull; Department of Intelligent Systems &bull; AI-101 Introduction to Artificial Intelligence</div>
+    <h1 class="title">Task B3: Predicting Star Ratings of E-Commerce Clothing Reviews</h1>
+    <div class="meta-line">Abdullah Masood &nbsp;|&nbsp; Roll No. 70177807 &nbsp;|&nbsp; Section BSRAI-B (5th Semester)</div>
+    <div class="repo-line">Repository: https://github.com/70177807-rgb/AI101-ML-Assignment-70177807 &nbsp;|&nbsp; Instructor: Dr. Muhammad Awais, AI Architect</div>
+  </div>
+  <div class="two-col">
+    
+    <h2>1. Introduction</h2>
+    <p>Predicting e-commerce star ratings from customer prose enables automated triage of dissatisfied shoppers. Excluding the leaky <code>Recommended IND</code> target-proxy column, class-balanced <b>Multinomial Logistic Regression</b> fusing review TF-IDF with product metadata achieved <b>0.4886 macro-F1</b> (0.4401 ordinal MAE) across five star classes, rising to <b>0.6452 macro-F1</b> and <b>81.93% accuracy</b> under 3-class sentiment re-framing.</p>
+
+    <h2>2. Problem Statement</h2>
+    <p>Given merged review title and text plus structured fields (<code>Age</code>, <code>log(1+Positive Feedback Count)</code>, word count, Division/Department/Class), learn <i>f : <b>x</b> &rarr; y &isin; {1, &hellip;, 5}</i>. Due to extreme skew (55.4% 5-star), primary metric is <b>macro-F1</b> alongside accuracy, weighted-F1, and ordinal MAE. <b>Leakage Rule:</b> <code>Recommended IND</code> is excluded because customers submit it simultaneously with the rating, making it unavailable at prediction time.</p>
+
+    <h2>3. Dataset Used</h2>
+    <p>We use the Women&rsquo;s E-Commerce Clothing Reviews dataset (23,486 rows) [1]. Dropping 845 rows with empty <code>Review Text</code> leaves 22,641 reviews. Title and text are merged, and structured features are standardised/one-hot encoded alongside 20k-feature TF-IDF uni/bi-grams.</p>
+
+    <h2>4. Dataset Statistics</h2>
+    <div class="tbl-cap">Table 1: Dataset statistics (Women's Clothing Reviews).</div><table><thead><tr><th class="">Property</th><th class="">Value</th></tr></thead><tbody><tr><td class="">Samples (after cleaning)</td><td class="">22,641 (dropped 845 empty Review Text)</td></tr><tr><td class="">Features (num / cat / text)</td><td class="">3 / 3 / 1 (20,035 combined; Recommended IND excluded)</td></tr><tr><td class="">Target classes (1&ndash;5 stars)</td><td class="">1: 821 | 2: 1,549 | 3: 2,823 | 4: 4,908 | 5: 12,540 (55.4%)</td></tr><tr><td class="">Mean review length</td><td class="">63.1 &plusmn; 29.1 words</td></tr><tr><td class="">Train / validation / test</td><td class="">15,848 (70%) / 3,396 (15%) / 3,397 (15%)</td></tr></tbody></table>
+    <div class="fig-box"><img src="file:///c:/Users/Tribunal/Downloads/Intro to AI Assignment 70177807/B3_Clothing_Reviews/figures/b3_eda.png" alt="Figure 1: Skewed star rating distribution (left), word length per rating (middle), and mean rating by department (right)."/><div class="fig-cap">Figure 1: Skewed star rating distribution (left), word length per rating (middle), and mean rating by department (right).</div></div>
+
+    <h2>5. Methodology</h2>
+    <h3>5.1 Learning Setting</h3>
+    <p>Supervised 5-class ordinal classification comparing Logistic Regression, LinearSVC, and LightGBM, each evaluated with <code>class_weight=None</code> vs. <code>'balanced'</code> inside <code>ColumnTransformer</code> pipelines [2].</p>
+    <h3>5.2 Data Split Approach</h3>
+    <p>Stratified 70/15/15 split (<code>random_state=42</code>: 15,848 train, 3,396 val, 3,397 test). All transformers fit strictly on training data; hyperparameters tune on validation macro-F1.</p>
+    <h3>5.3 Parameter Settings</h3>
+    <div class="tbl-cap">Table 2: Hyperparameter search and validation selections.</div><table><thead><tr><th class="">Model</th><th class="">Search space</th><th class="">Selected (None / Balanced)</th></tr></thead><tbody><tr><td class="">Logistic Reg.</td><td class="">C &isin; {0.5, 1.0, 2.0, 5.0}</td><td class="">C = 5.0 / C = 2.0</td></tr><tr><td class="">LinearSVC</td><td class="">C &isin; {0.1, 0.5, 1.0}</td><td class="">C = 1.0 / C = 0.1</td></tr><tr><td class="">LightGBM</td><td class="">n=250, leaves=31, lr=0.08</td><td class="">n=250, leaves=31</td></tr></tbody></table>
+
+    <h2>6. Results and Analysis</h2>
+    <h3>6.1 Results</h3>
+    <div class="tbl-cap">Table 3: Test-set results (n = 3,397), ablation &amp; 3-class re-framing.</div><table><thead><tr><th class="">Model / Setup</th><th class="num">Acc</th><th class="num">Macro-F1</th><th class="num">W-F1</th><th class="num">Ord. MAE</th></tr></thead><tbody><tr><td class=""><b>LogReg (Balanced, Comb.)</b></td><td class="num">0.6403</td><td class="num"><b>0.4886</b></td><td class="num"><b>0.6484</b></td><td class="num">0.4401</td></tr><tr><td class="">LinearSVC (Balanced, Comb.)</td><td class="num"><b>0.6559</b></td><td class="num">0.4828</td><td class="num">0.6455</td><td class="num"><b>0.4304</b></td></tr><tr><td class="">LightGBM (Balanced, Comb.)</td><td class="num">0.6347</td><td class="num">0.4755</td><td class="num">0.6351</td><td class="num">0.4416</td></tr><tr><td class="">LogReg (None, Comb.)</td><td class="num">0.6512</td><td class="num">0.4506</td><td class="num">0.6328</td><td class="num">0.4342</td></tr><tr><td class="">Ablation: Struct-only (LogReg Bal)</td><td class="num">0.2808</td><td class="num">0.2034</td><td class="num">0.3214</td><td class="num">1.4731</td></tr><tr><td class="">Ablation: Text-only (LogReg Bal)</td><td class="num">0.6379</td><td class="num">0.4866</td><td class="num">0.6459</td><td class="num">0.4439</td></tr><tr><td class=""><b>3-Class Re-frame (LogReg Bal)</b></td><td class="num"><b>0.8193</b></td><td class="num"><b>0.6452</b></td><td class="num"><b>0.8301</b></td><td class="num">&mdash;</td></tr></tbody></table>
+    <div class="fig-box"><img src="file:///c:/Users/Tribunal/Downloads/Intro to AI Assignment 70177807/B3_Clothing_Reviews/figures/b3_results.png" alt="Figure 2: 5-class confusion matrix (left) and 3-class sentiment confusion matrix (right) for LogReg (Balanced)."/><div class="fig-cap">Figure 2: 5-class confusion matrix (left) and 3-class sentiment confusion matrix (right) for LogReg (Balanced).</div></div>
+    <h3>6.2 Analysis</h3>
+    <p><b>Adjacent Rating Confusion &amp; Class Weighting:</b> Per-class recall for LogReg (Balanced) is 0.4472 (1-star), 0.3319 (2-star), 0.4434 (3-star), 0.4858 (4-star), and 0.7959 (5-star). The dominant errors are <b>4 vs. 5 stars</b> and <b>2 vs. 3 stars</b>, reflecting subjective label ambiguity (customers who praise fit and deduct one star for minor sizing/price notes) rather than model failure. Balancing weights lifts macro-F1 (+0.0380 on LogReg, +0.0493 on LinearSVC) at ~1% accuracy trade-off.</p>
+    <p><b>Ablation (Structured vs. Text):</b> Structured features alone achieve only 0.2034 macro-F1 (1.4731 MAE), whereas text-only reaches 0.4866 and combined reaches 0.4886 (+0.0020 lift) — customer prose carries virtually all rating signal.</p>
+    <p><b>3-Class Re-framing &amp; Error Examples:</b> Collapsing into Negative (1&ndash;2), Neutral (3), and Positive (4&ndash;5) raises accuracy to <b>81.93%</b> and macro-F1 to <b>0.6452</b>, which is far more actionable for business triage (flagging negative/neutral complaints reliably). Three severe test errors (True=5, Pred=1) show why bag-of-ngrams fails on negation/contrast: (1) <i>&ldquo;So cute&hellip; tried it on and did the walk away&rdquo;</i> (mentions walking away before buying); (2) <i>&ldquo;Not as small as other reviewers have said I was so afraid to get a too-small blazer&rdquo;</i> (negative words <i>afraid</i>, <i>too-small</i> despite positive outcome); (3) <i>&ldquo;Forget-me-not! &hellip; windy day and the dress flies up&rdquo;</i> (dramatic phrasing triggers negative n-grams).</p>
+
+    <h2>7. Conclusion</h2>
+    <p>Review text drives star-rating classification while structured product attributes add minimal lift (+0.0020 macro-F1). Class weighting improves minority recall, and 3-class sentiment re-framing (0.6452 macro-F1) offers cleaner operational utility; pretrained contextual encoders would better resolve negation.</p>
+
+    <div class="disclosure">
+      <h2>AI Use Disclosure</h2>
+      <p>I used Antigravity AI Assistant for pipeline boilerplate and report formatting. All cleaning, leakage checks, class-weight ablations, 3-class re-framing, and error inspections were executed directly in <code>B3_notebook.ipynb</code>.</p>
+    </div>
+
+    <h2>References</h2>
+    <ul class="refs">
+      <li>[1] N. Brooks, &ldquo;Women&rsquo;s E-Commerce Clothing Reviews,&rdquo; Kaggle / Hugging Face, 2018.</li>
+      <li>[2] F. Pedregosa et al., &ldquo;Scikit-learn: Machine learning in Python,&rdquo; <i>JMLR</i>, vol. 12, pp. 2825&ndash;2830, 2011.</li>
+    </ul>
+    
+  </div>
+</body>
+</html>
