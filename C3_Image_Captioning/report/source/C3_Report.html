@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>C3: Image Captioning with a CNN Encoder and an LSTM Decoder</title>
+<style>
+  @page {
+    size: A4 portrait;
+    margin: 12.5mm 12mm 13mm 12mm;
+    @bottom-center {
+      content: counter(page);
+      font-family: "Times New Roman", Times, serif;
+      font-size: 9pt;
+    }
+  }
+  * {
+    box-sizing: border-box;
+  }
+  body {
+    font-family: "Times New Roman", Georgia, serif;
+    font-size: 9.8pt;
+    line-height: 1.32;
+    color: #111;
+    margin: 0;
+    padding: 0;
+  }
+  .header-block {
+    text-align: center;
+    margin-bottom: 9pt;
+    padding-bottom: 6pt;
+    border-bottom: 0.75pt solid #444;
+  }
+  .dept-line {
+    font-size: 8.0pt;
+    letter-spacing: 0.4pt;
+    text-transform: uppercase;
+    font-variant: small-caps;
+    margin-bottom: 3pt;
+    color: #222;
+  }
+  h1.title {
+    font-size: 15.5pt;
+    font-weight: 700;
+    margin: 2pt 0 4pt 0;
+    line-height: 1.15;
+  }
+  .meta-line {
+    font-size: 9.2pt;
+    margin: 2pt 0;
+  }
+  .repo-line {
+    font-size: 8.4pt;
+    color: #222;
+    margin-top: 1pt;
+  }
+  .two-col {
+    column-count: 2;
+    column-gap: 14pt;
+    text-align: justify;
+  }
+  h2 {
+    font-size: 10.6pt;
+    font-weight: 700;
+    margin: 7pt 0 3pt 0;
+    break-after: avoid;
+    page-break-after: avoid;
+  }
+  h3 {
+    font-size: 9.8pt;
+    font-weight: 700;
+    margin: 5pt 0 2.5pt 0;
+    break-after: avoid;
+    page-break-after: avoid;
+  }
+  p {
+    margin: 0 0 5pt 0;
+  }
+  .math-line {
+    text-align: center;
+    font-style: italic;
+    margin: 3pt 0 4pt 0;
+    font-size: 9.0pt;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 4pt 0 6pt 0;
+    font-size: 8.1pt;
+    line-height: 1.22;
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+  caption, .tbl-cap {
+    font-size: 8.4pt;
+    text-align: center;
+    margin: 4pt 0 2pt 0;
+    font-weight: 400;
+    break-after: avoid;
+  }
+  th, td {
+    padding: 2.4pt 3pt;
+    text-align: left;
+    vertical-align: top;
+  }
+  th {
+    border-top: 1.1pt solid #000;
+    border-bottom: 0.7pt solid #000;
+    font-weight: 700;
+  }
+  tr:last-child td {
+    border-bottom: 1.1pt solid #000;
+  }
+  .num {
+    text-align: right;
+  }
+  .fig-box {
+    text-align: center;
+    margin: 4pt 0 5pt 0;
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+  .fig-box img {
+    width: 100%;
+    max-height: 84pt;
+    object-fit: contain;
+    display: block;
+    margin: 0 auto;
+  }
+  .fig-cap {
+    font-size: 7.9pt;
+    text-align: center;
+    margin-top: 2pt;
+    line-height: 1.15;
+  }
+  .refs {
+    font-size: 7.9pt;
+    line-height: 1.18;
+    padding-left: 0;
+    list-style: none;
+    margin: 2pt 0 0 0;
+  }
+  .refs li {
+    margin-bottom: 2pt;
+    text-indent: -12pt;
+    padding-left: 12pt;
+  }
+  code {
+    font-family: "Consolas", "Courier New", monospace;
+    font-size: 8.2pt;
+  }
+  ul.compact {
+    margin: 2pt 0 4pt 0;
+    padding-left: 12pt;
+  }
+  ul.compact li {
+    margin-bottom: 1.5pt;
+  }
+  .disclosure {
+    font-size: 8.3pt;
+    line-height: 1.18;
+  }
+</style>
+</head>
+<body>
+  <div class="header-block">
+    <div class="dept-line">The University of Lahore &bull; Department of Intelligent Systems &bull; AI-101 Introduction to Artificial Intelligence</div>
+    <h1 class="title">Task C3: Image Captioning with a CNN Encoder and an LSTM Decoder</h1>
+    <div class="meta-line">Abdullah Masood &nbsp;|&nbsp; Roll No. 70177807 &nbsp;|&nbsp; Section BSRAI-B (5th Semester)</div>
+    <div class="repo-line">Repository: https://github.com/70177807-rgb/AI101-ML-Assignment-70177807 &nbsp;|&nbsp; Instructor: Dr. Muhammad Awais, AI Architect</div>
+  </div>
+  <div class="two-col">
+    
+    <h2>1. Introduction</h2>
+    <p>Image captioning translates visual scenes into grammatical descriptions by coupling convolutional encoders with recurrent decoders. Splitting Flickr8k strictly by image (6,000/1,000/1,000), a frozen <b>ResNet-50</b> merge LSTM with beam search (<i>k</i>=5) achieved <b>61.46 BLEU-1</b> and <b>20.61 BLEU-4</b>, outperforming greedy decoding (+3.26 BLEU-4) and matching/surpassing EfficientNet-B0 (20.03 BLEU-4) while revealing vocabulary collapse toward high-frequency templates.</p>
+
+    <h2>2. Problem Statement</h2>
+    <p>Given an RGB image <i>I</i>, extract frozen CNN features <i><b>v</b> = &phi;(I) &isin; &#8477;<sup>D</sup></i> and generate caption tokens <i><b>y</b> = (y<sub>1</sub>, &hellip;, y<sub>T</sub>)</i>. Performance is measured by Corpus <b>BLEU-1&ndash;4</b> against all five human references per test image and generated lexical diversity (distinct words).</p>
+
+    <h2>3. Dataset Used</h2>
+    <p>We use Flickr8k (Hodosh et al., 2013; <code>jxie/flickr8k</code>) [1] containing 8,000 images &times; 5 captions (40,000 captions), pre-partitioned by image so all five captions stay together. Text is lowercased, stripped of punctuation, bounded with <code>&lt;start&gt;/&lt;end&gt;</code>, and thresholded at <code>min_freq=5</code> (7,592&rarr;2,535 words) fitted strictly on training captions.</p>
+
+    <h2>4. Dataset Statistics</h2>
+    <div class="tbl-cap">Table 1: Dataset statistics (Flickr8k image-split).</div><table><thead><tr><th class="">Property</th><th class="">Value</th></tr></thead><tbody><tr><td class="">Images (Train / Val / Test)</td><td class="">6,000 / 1,000 / 1,000 (5 captions each = 40,000)</td></tr><tr><td class="">Caption length (mean/med/max)</td><td class="">12.78 / 12 / 37 tokens (incl. &lt;start&gt;/&lt;end&gt;)</td></tr><tr><td class="">Vocabulary (raw &rarr; min_freq&ge;5)</td><td class="">7,592 &rarr; 2,535 tokens</td></tr><tr><td class="">Most frequent content words</td><td class="">dog (6,159), man (5,374), two (4,246), white (2,921)</td></tr></tbody></table>
+    <div class="fig-box"><img src="file:///c:/Users/Tribunal/Downloads/Intro to AI Assignment 70177807/C3_Image_Captioning/figures/c3_eda.png" alt="Figure 1: Caption length distribution (left) and most frequent training words (right)."/><div class="fig-cap">Figure 1: Caption length distribution (left) and most frequent training words (right).</div></div>
+
+    <h2>5. Methodology</h2>
+    <h3>5.1 Learning Setting &amp; Split</h3>
+    <p>Supervised image-to-text seq2seq comparing two frozen ImageNet backbones in the &ldquo;merge&rdquo; architecture [2]: <b>Model 1 (ResNet-50, 2048-D)</b> vs. <b>Model 2 (EfficientNet-B0, 1280-D)</b>. Image embeddings project to 256-D and sum with 256-D LSTM prefix states before a 256&rarr;2,535 softmax head. Image splits (6,000/1,000/1,000) prevent visual leakage; greedy vs. beam (<i>k</i>=3, 5) are evaluated on the same 1,000 test images.</p>
+    <h3>5.2 Parameter Settings</h3>
+    <div class="tbl-cap">Table 2: Model architectures &amp; training settings (16-core CPU, 14 threads).</div><table><thead><tr><th class="">Model</th><th class="">Encoder &amp; Merge Decoder Settings</th><th class="">Time</th></tr></thead><tbody><tr><td class="">Model 1 (ResNet-50)</td><td class="">Frozen ResNet-50 (2048-D) &rarr; Linear(256); Emb(256)+LSTM(256); Adam lr=1e-3, bs=128, 10 ep (best val 2.7432)</td><td class="">806s feat + 601s train</td></tr><tr><td class="">Model 2 (EffNet-B0)</td><td class="">Frozen EfficientNet-B0 (1280-D) &rarr; Linear(256); identical LSTM(256) decoder, 10 ep (best val 2.7784)</td><td class="">264s feat + 458s train</td></tr></tbody></table>
+
+    <h2>6. Results and Analysis</h2>
+    <h3>6.1 Results</h3>
+    <div class="tbl-cap">Table 3: Corpus BLEU-1..4 &amp; distinct words on 1,000 test images (5 refs).</div><table><thead><tr><th class="">Model</th><th class="">Decode</th><th class="num">B-1</th><th class="num">B-2</th><th class="num">B-3</th><th class="num">B-4</th><th class="num">Distinct</th></tr></thead><tbody><tr><td class="">ResNet-50</td><td class="">Greedy</td><td class="num">57.05</td><td class="num">39.70</td><td class="num">26.46</td><td class="num">17.35</td><td class="num">308</td></tr><tr><td class="">ResNet-50</td><td class="">Beam k=3</td><td class="num">61.07</td><td class="num">43.27</td><td class="num">30.15</td><td class="num">20.59</td><td class="num">298</td></tr><tr><td class=""><b>ResNet-50</b></td><td class=""><b>Beam k=5</b></td><td class="num"><b>61.46</b></td><td class="num"><b>43.53</b></td><td class="num"><b>30.29</b></td><td class="num"><b>20.61</b></td><td class="num">312</td></tr><tr><td class="">EffNet-B0</td><td class="">Greedy</td><td class="num">58.62</td><td class="num">40.55</td><td class="num">27.07</td><td class="num">17.92</td><td class="num"><b>336</b></td></tr><tr><td class="">EffNet-B0</td><td class="">Beam k=3</td><td class="num">60.56</td><td class="num">42.53</td><td class="num">29.15</td><td class="num">19.74</td><td class="num">326</td></tr><tr><td class="">EffNet-B0</td><td class="">Beam k=5</td><td class="num">60.72</td><td class="num">42.68</td><td class="num">29.46</td><td class="num">20.03</td><td class="num">310</td></tr></tbody></table>
+    <div class="fig-box"><img src="file:///c:/Users/Tribunal/Downloads/Intro to AI Assignment 70177807/C3_Image_Captioning/figures/c3_results.png" alt="Figure 2: Train/val loss curves (left) and Corpus BLEU-1 / BLEU-4 across decoding methods (right)."/><div class="fig-cap">Figure 2: Train/val loss curves (left) and Corpus BLEU-1 / BLEU-4 across decoding methods (right).</div></div>
+    <div class="fig-box"><img src="file:///c:/Users/Tribunal/Downloads/Intro to AI Assignment 70177807/C3_Image_Captioning/figures/c3_examples.png" alt="Figure 3: Six test examples (top 3 high-BLEU accurate captions; bottom 3 low-BLEU failure cases)."/><div class="fig-cap">Figure 3: Six test examples (top 3 high-BLEU accurate captions; bottom 3 low-BLEU failure cases).</div></div>
+    <h3>6.2 Analysis</h3>
+    <p><b>Beam Search vs. Generic Captions:</b> Beam search boosts BLEU substantially (ResNet-50 BLEU-4 rises from 17.35 greedy to 20.59 at <i>k</i>=3 and <b>20.61</b> at <i>k</i>=5; EffNet-B0 from 17.92 to 20.03), because length-normalised beam search selects globally grammatical phrases. However, this concentrates probability mass onto safe templates, shrinking EffNet-B0&rsquo;s distinct vocabulary from 336 (greedy) down to 310 (<i>k</i>=5).</p>
+    <p><b>Template Repetition &amp; Distinct Word Count:</b> Out of 2,535 training words, generated test captions use only <b>298&ndash;336 distinct words</b> (~12&ndash;13% of vocab). Cross-entropy training rewards frequent Flickr8k priors (<i>&ldquo;a dog jumps over a hurdle&rdquo;</i>, <i>&ldquo;a white dog is running through the snow&rdquo;</i>), and single-vector merge architectures lack spatial attention to ground specific objects across decoding steps, causing degenerate loops (e.g., Poor Ex. 3: <i>&ldquo;a woman in a pink shirt and a woman in a pink shirt&hellip;&rdquo;</i>).</p>
+    <p><b>Error Modes (Fig. 3):</b> Dominant errors include <i>action hallucination</i> (skating children predicted as <i>&ldquo;man in a red shirt&hellip; riding a unicycle&rdquo;</i>), <i>counting/interaction confusion</i> (two dogs sniffing predicted as <i>&ldquo;playing tug of war&rdquo;</i>), and <i>gender/attire bias</i> (costumed girls mapped to <i>&ldquo;pink shirt&rdquo;</i>). Limitations include pooled global CNN features and lack of pretrained vision-language backbones.</p>
+
+    <h2>7. Conclusion</h2>
+    <p>ResNet-50 and EfficientNet-B0 merge LSTMs generate fluent scene descriptions (20.61 and 20.03 BLEU-4 with <i>k</i>=5 beam search), though narrow vocabulary diversity (298&ndash;336 distinct words) reflects safe-template bias. Spatial attention (Show, Attend and Tell) or BLIP fine-tuning would improve object counting and rare actions.</p>
+
+    <div class="disclosure">
+      <h2>AI Use Disclosure</h2>
+      <p>I used Antigravity AI Assistant for PyTorch CNN-LSTM boilerplate and report formatting. All CNN feature extraction, LSTM training, beam search decoding, BLEU calculations, and qualitative audits were executed in <code>C3_notebook.ipynb</code>.</p>
+    </div>
+
+    <h2>References</h2>
+    <ul class="refs">
+      <li>[1] M. Hodosh, P. Young, and J. Hockenmaier, &ldquo;Framing image description as a ranking task,&rdquo; <i>JAIR</i>, vol. 47, pp. 853&ndash;899, 2013.</li>
+      <li>[2] M. Tanti, A. Gatt, and K. P. Camilleri, &ldquo;Where to put the image in an image caption generator,&rdquo; <i>Natural Language Engineering</i>, 2018.</li>
+    </ul>
+    
+  </div>
+</body>
+</html>
