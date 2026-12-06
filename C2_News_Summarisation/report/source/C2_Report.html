@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>C2: Abstractive Summarisation of BBC News Articles</title>
+<style>
+  @page {
+    size: A4 portrait;
+    margin: 12.5mm 12mm 13mm 12mm;
+    @bottom-center {
+      content: counter(page);
+      font-family: "Times New Roman", Times, serif;
+      font-size: 9pt;
+    }
+  }
+  * {
+    box-sizing: border-box;
+  }
+  body {
+    font-family: "Times New Roman", Georgia, serif;
+    font-size: 9.8pt;
+    line-height: 1.32;
+    color: #111;
+    margin: 0;
+    padding: 0;
+  }
+  .header-block {
+    text-align: center;
+    margin-bottom: 9pt;
+    padding-bottom: 6pt;
+    border-bottom: 0.75pt solid #444;
+  }
+  .dept-line {
+    font-size: 8.0pt;
+    letter-spacing: 0.4pt;
+    text-transform: uppercase;
+    font-variant: small-caps;
+    margin-bottom: 3pt;
+    color: #222;
+  }
+  h1.title {
+    font-size: 15.5pt;
+    font-weight: 700;
+    margin: 2pt 0 4pt 0;
+    line-height: 1.15;
+  }
+  .meta-line {
+    font-size: 9.2pt;
+    margin: 2pt 0;
+  }
+  .repo-line {
+    font-size: 8.4pt;
+    color: #222;
+    margin-top: 1pt;
+  }
+  .two-col {
+    column-count: 2;
+    column-gap: 14pt;
+    text-align: justify;
+  }
+  h2 {
+    font-size: 10.6pt;
+    font-weight: 700;
+    margin: 7pt 0 3pt 0;
+    break-after: avoid;
+    page-break-after: avoid;
+  }
+  h3 {
+    font-size: 9.8pt;
+    font-weight: 700;
+    margin: 5pt 0 2.5pt 0;
+    break-after: avoid;
+    page-break-after: avoid;
+  }
+  p {
+    margin: 0 0 5pt 0;
+  }
+  .math-line {
+    text-align: center;
+    font-style: italic;
+    margin: 3pt 0 4pt 0;
+    font-size: 9.0pt;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 4pt 0 6pt 0;
+    font-size: 8.1pt;
+    line-height: 1.22;
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+  caption, .tbl-cap {
+    font-size: 8.4pt;
+    text-align: center;
+    margin: 4pt 0 2pt 0;
+    font-weight: 400;
+    break-after: avoid;
+  }
+  th, td {
+    padding: 2.4pt 3pt;
+    text-align: left;
+    vertical-align: top;
+  }
+  th {
+    border-top: 1.1pt solid #000;
+    border-bottom: 0.7pt solid #000;
+    font-weight: 700;
+  }
+  tr:last-child td {
+    border-bottom: 1.1pt solid #000;
+  }
+  .num {
+    text-align: right;
+  }
+  .fig-box {
+    text-align: center;
+    margin: 4pt 0 5pt 0;
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+  .fig-box img {
+    width: 100%;
+    max-height: 90pt;
+    object-fit: contain;
+    display: block;
+    margin: 0 auto;
+  }
+  .fig-cap {
+    font-size: 7.9pt;
+    text-align: center;
+    margin-top: 2pt;
+    line-height: 1.15;
+  }
+  .refs {
+    font-size: 7.9pt;
+    line-height: 1.18;
+    padding-left: 0;
+    list-style: none;
+    margin: 2pt 0 0 0;
+  }
+  .refs li {
+    margin-bottom: 2pt;
+    text-indent: -12pt;
+    padding-left: 12pt;
+  }
+  code {
+    font-family: "Consolas", "Courier New", monospace;
+    font-size: 8.2pt;
+  }
+  ul.compact {
+    margin: 2pt 0 4pt 0;
+    padding-left: 12pt;
+  }
+  ul.compact li {
+    margin-bottom: 1.5pt;
+  }
+  .disclosure {
+    font-size: 8.3pt;
+    line-height: 1.18;
+  }
+</style>
+</head>
+<body>
+  <div class="header-block">
+    <div class="dept-line">The University of Lahore &bull; Department of Intelligent Systems &bull; AI-101 Introduction to Artificial Intelligence</div>
+    <h1 class="title">Task C2: Abstractive Summarisation of BBC News Articles</h1>
+    <div class="meta-line">Abdullah Masood &nbsp;|&nbsp; Roll No. 70177807 &nbsp;|&nbsp; Section BSRAI-B (5th Semester)</div>
+    <div class="repo-line">Repository: https://github.com/70177807-rgb/AI101-ML-Assignment-70177807 &nbsp;|&nbsp; Instructor: Dr. Muhammad Awais, AI Architect</div>
+  </div>
+  <div class="two-col">
+    
+    <h2>1. Introduction</h2>
+    <p>Extreme abstractive summarisation compresses full BBC news reports into a single journalistic sentence rather than copying a lead paragraph. Evaluating fixed-seed XSum subsets (20k/1k/1k), fine-tuned <b><code>t5-small</code></b> with <code>no_repeat_ngram_size=3</code> achieved <b>23.61 ROUGE-1 / 4.63 ROUGE-2 / 17.91 ROUGE-L</b>, outperforming Lead-1 (16.76 / 1.62 / 12.36) and our from-scratch Bi-GRU attention model (16.81 / 2.54 / 14.82).</p>
+
+    <h2>2. Problem Statement</h2>
+    <p>Given a news article <i><b>x</b> = (x<sub>1</sub>, &hellip;, x<sub>S</sub>)</i> truncated to 400 tokens (112 tokens for CPU T5 fine-tuning), learn a seq2seq summariser <i>f : <b>x</b> &rarr; <b>y</b> = (y<sub>1</sub>, &hellip;, y<sub>T</sub>)</i> generating a one-sentence summary (<i>T &le; 40</i>). Success is measured by <b>ROUGE-1/2/L (F1)</b> and factual faithfulness.</p>
+
+    <h2>3. Dataset Used</h2>
+    <p>We use <code>EdinburghNLP/xsum</code> [1] (204k/11k/11k official splits), drawing 20,000 train, 1,000 validation, and 1,000 test articles (<code>seed=42</code>). Articles average 369.9 words (median 295, 95th percentile 920) while summaries average 21.1 words (18.36&times; compression). Crucially, <b>83.16% of reference bigrams are novel</b> (absent from the source article).</p>
+
+    <h2>4. Dataset Statistics</h2>
+    <div class="tbl-cap">Table 1: Dataset statistics (XSum 20k/1k/1k subsets).</div><table><thead><tr><th class="">Property</th><th class="">Value</th></tr></thead><tbody><tr><td class="">Samples (Train / Val / Test)</td><td class="">20,000 / 1,000 / 1,000 (official splits, seed=42)</td></tr><tr><td class="">Article length (mean / med / p95)</td><td class="">369.9 / 295 / 920 words</td></tr><tr><td class="">Summary length (mean / med / p95)</td><td class="">21.1 / 21 / 29 words</td></tr><tr><td class="">Compression ratio / Novel 2-grams</td><td class="">18.36&times; / 83.16% novel bigrams</td></tr><tr><td class="">BPE vocabulary (Model 1)</td><td class="">10,000 SentencePiece BPE (train-only)</td></tr></tbody></table>
+    <div class="fig-box"><img src="file:///c:/Users/Tribunal/Downloads/Intro to AI Assignment 70177807/C2_News_Summarisation/figures/c2_eda.png" alt="Figure 1: XSum article length distribution with 400-token truncation line (left) and summary length (right)."/><div class="fig-cap">Figure 1: XSum article length distribution with 400-token truncation line (left) and summary length (right).</div></div>
+
+    <h2>5. Methodology</h2>
+    <h3>5.1 Learning Setting &amp; Split</h3>
+    <p>Supervised text-to-text seq2seq comparing: (1) <b>Lead-1</b> extractive baseline, (2) <b>Model 1</b> (Bi-GRU + Bahdanau attention with 10k train-only SentencePiece BPE, trained 5 epochs on 20k articles), and (3) <b>Model 2</b> (parameter-efficient <code>t5-small</code> [2] fine-tuned 2 epochs on 3.2k articles, top 3 decoder blocks + head unfrozen for CPU budget, evaluated with beam search <i>k</i>=2 and <code>no_repeat_ngram_size=3</code>). All three models are tested on the exact same 1,000 test articles.</p>
+    <h3>5.2 Parameter Settings</h3>
+    <div class="tbl-cap">Table 2: Model architectures &amp; training settings (16-core CPU, 8 threads).</div><table><thead><tr><th class="">Model</th><th class="">Architecture &amp; Hyperparameters</th><th class="">Train Time</th></tr></thead><tbody><tr><td class="">Lead-1 Baseline</td><td class="">Extractive first sentence of each article</td><td class="">&mdash;</td></tr><tr><td class="">Model 1 (Bi-GRU)</td><td class="">Bi-GRU enc (128&rarr;192&times;2) + GRU dec (256) + Bahdanau attn, src&le;400, tgt&le;40, Adam lr=1.5e-3, bs=128, TF=0.5, 5 ep (best val 6.8674 ep 3)</td><td class="">6,902.4 s (115 min)</td></tr><tr><td class="">Model 2 (t5-small)</td><td class=""><code>t5-small</code> (12.59M/60.51M trainable: top 3 dec blocks+head), src&le;112, tgt&le;28, AdamW lr=3e-4, bs=32, 2 ep on 3.2k, beam=2, no_repeat_ngram=3</td><td class="">917.0 s (15.3 min)</td></tr></tbody></table>
+
+    <h2>6. Results and Analysis</h2>
+    <h3>6.1 Results</h3>
+    <div class="tbl-cap">Table 3: Test-set ROUGE F1 (%) &amp; generation length (n = 1,000). Best in bold.</div><table><thead><tr><th class="">Model</th><th class="num">ROUGE-1</th><th class="num">ROUGE-2</th><th class="num">ROUGE-L</th><th class="num">Avg Len</th></tr></thead><tbody><tr><td class="">Lead-1 Baseline</td><td class="num">16.76</td><td class="num">1.62</td><td class="num">12.36</td><td class="num">21.10</td></tr><tr><td class="">Model 1 (Bi-GRU + Attention)</td><td class="num">16.81</td><td class="num">2.54</td><td class="num">14.82</td><td class="num">21.04</td></tr><tr><td class=""><b>Model 2 (t5-small fine-tuned)</b></td><td class="num"><b>23.61</b></td><td class="num"><b>4.63</b></td><td class="num"><b>17.91</b></td><td class="num">17.98</td></tr></tbody></table>
+    <div class="fig-box"><img src="file:///c:/Users/Tribunal/Downloads/Intro to AI Assignment 70177807/C2_News_Summarisation/figures/c2_results.png" alt="Figure 2: Model 1 train/val loss curves (left) and test-set ROUGE-1/2/L comparison (right)."/><div class="fig-cap">Figure 2: Model 1 train/val loss curves (left) and test-set ROUGE-1/2/L comparison (right).</div></div>
+    <div class="tbl-cap">Table 4: Qualitative XSum test examples (Ref vs. Model 1 vs. Model 2).</div><table><thead><tr><th class="">Ex.</th><th class="">Reference / Model Outputs</th></tr></thead><tbody><tr><td class="">1</td><td class=""><b>Ref:</b> A woman who was seriously hurt in a fatal hen party motorway crash is now helping other major trauma victims rebuild their lives.<br/><b>M1:</b> A woman who died after a a a a a a a a in a a in a a in a.<br/><b>M2:</b> A woman has been jailed for causing her death by a lorry on a minibus in Liverpool.</td></tr><tr><td class="">2</td><td class=""><b>Ref:</b> A Tudor manor house has reopened following a &pound;2.2m makeover.<br/><b>M1:</b> The's of the the of the the the in the the the, the the the.<br/><b>M2:</b> A new manor has been restored to its former glory in the city of Stockport.</td></tr></tbody></table>
+    <h3>6.2 Analysis</h3>
+    <p><b>Why Lead-1 Under-Performs:</b> Unlike CNN/DailyMail where opening sentences summarise the story, BBC XSum articles open with narrative hooks and omit the overarching synthesis, yielding <b>83.16% novel summary bigrams</b> and only 1.62 ROUGE-2 for Lead-1.</p>
+    <p><b>Hallucination Audit (20 T5 Summaries):</b> Reading 20 generated Model 2 test summaries against their source articles revealed <b>7 / 20 (35%)</b> containing factual hallucinations or entity-role conflations. Concrete examples include Ex. 1 (claiming <i>&ldquo;a woman has been jailed&rdquo;</i> when male minibus driver James Johnson was jailed), Ex. 3 (converting a toddler alligator attack in Florida into <i>&ldquo;a young man&hellip; killed in a sand attack in Nebraska&rdquo;</i>), Ex. 9 (reversing club history to <i>&ldquo;joining Wakefield from Leeds&rdquo;</i> instead of Catalans Dragons), and Ex. 10 (conflating Coventry&rsquo;s Ricoh Arena with Northampton).</p>
+    <p><b>Truncation &amp; Model 1 Repetition:</b> Truncating articles at 400 (or 112) tokens drops late-article resolutions and background facts (cutting key context in long 920-word p95 articles). Model 1 suffers severe <i>word repetition</i> (e.g., <i>&ldquo;a a a a&rdquo;</i>, <i>&ldquo;the the the&rdquo;</i> in Table 4) because greedy decoding lacks coverage penalties or n-gram blocking and its 256-D GRU struggles to track long-range salience under high compression (18.36&times;). Limitations include CPU-constrained 2-epoch T5 subset fine-tuning.</p>
+
+    <h2>7. Conclusion</h2>
+    <p>Fine-tuned <code>t5-small</code> with <code>no_repeat_ngram_size=3</code> eliminates RNN repetition and achieves 23.61 ROUGE-1 on XSum, beating Lead-1 by +6.85 ROUGE-1. Full-dataset GPU fine-tuning at 512 tokens with faithfulness reranking would mitigate entity hallucinations.</p>
+
+    <div class="disclosure">
+      <h2>AI Use Disclosure</h2>
+      <p>I used Antigravity AI Assistant for PyTorch/Transformers boilerplate and report formatting. The following parts were assisted by AI: notebook scaffolding and report layout. I verified this content by executing <code>C2_notebook.ipynb</code> end-to-end and auditing 20 T5 summaries directly. All experiments, results, and analysis were produced and checked by me, and I take full responsibility for this work.</p>
+    </div>
+
+    <h2>References</h2>
+    <ul class="refs">
+      <li>[1] S. Narayan, S. B. Cohen, and M. Lapata, &ldquo;Don&rsquo;t give me the details, just the summary! Topic-aware convolutional neural networks for extreme summarization,&rdquo; <i>EMNLP</i>, 2018.</li>
+      <li>[2] C. Raffel et al., &ldquo;Exploring the limits of transfer learning with a unified text-to-text transformer,&rdquo; <i>JMLR</i>, vol. 21, pp. 1&ndash;67, 2020.</li>
+    </ul>
+    
+  </div>
+</body>
+</html>

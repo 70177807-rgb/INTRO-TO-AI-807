@@ -1,0 +1,129 @@
+\documentclass[10pt,conference,a4paper]{IEEEtran}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{hyperref}
+\usepackage{balance}
+
+\begin{document}
+
+\twocolumn[
+\begin{center}
+{\small \textsc{The University of Lahore $\bullet$ Department of Intelligent Systems $\bullet$ AI-101 Introduction to Artificial Intelligence}}\\[3pt]
+{\LARGE \textbf{Task C2: Abstractive Summarisation of BBC News Articles}}\\[4pt]
+{\normalsize Abdullah Masood \quad|\quad Roll No.\ 70177807 \quad|\quad Section BSRAI-B (5th Semester)}\\[2pt]
+{\footnotesize Repository: \url{https://github.com/70177807-rgb/AI101-ML-Assignment-70177807} \quad|\quad Instructor: Dr.\ Muhammad Awais, AI Architect}
+\end{center}
+\vspace{4pt}\hrule\vspace{6pt}
+]
+
+\section{Introduction}
+Extreme abstractive summarisation compresses full BBC news reports into a single journalistic sentence rather than copying a lead paragraph. Evaluating fixed-seed XSum subsets (20k/1k/1k), fine-tuned \textbf{\texttt{t5-small}} with \texttt{no\_repeat\_ngram\_size=3} achieved \textbf{23.61 ROUGE-1 / 4.63 ROUGE-2 / 17.91 ROUGE-L}, outperforming Lead-1 (16.76 / 1.62 / 12.36) and our from-scratch Bi-GRU attention model (16.81 / 2.54 / 14.82).
+
+\section{Problem Statement}
+Given a news article \textit{\textbf{x} = (x$_{1}$, …, x$_{S}$)} truncated to 400 tokens (112 tokens for CPU T5 fine-tuning), learn a seq2seq summariser \textit{f : \textbf{x} $\rightarrow$ \textbf{y} = (y$_{1}$, …, y$_{T}$)} generating a one-sentence summary (\textit{T $\le$ 40}). Success is measured by \textbf{ROUGE-1/2/L (F1)} and factual faithfulness.
+
+\section{Dataset Used}
+We use \texttt{EdinburghNLP/xsum} [1] (204k/11k/11k official splits), drawing 20,000 train, 1,000 validation, and 1,000 test articles (\texttt{seed=42}). Articles average 369.9 words (median 295, 95th percentile 920) while summaries average 21.1 words (18.36$\times$ compression). Crucially, \textbf{83.16\% of reference bigrams are novel} (absent from the source article).
+
+\section{Dataset Statistics}
+\begin{table}[t]
+\centering
+\caption{Dataset statistics (XSum 20k/1k/1k subsets).}
+\begin{tabular}{lr}
+\toprule
+Property & Value \\
+\midrule
+Samples (Train / Val / Test) & 20,000 / 1,000 / 1,000 (official splits, seed=42) \\
+Article length (mean / med / p95) & 369.9 / 295 / 920 words \\
+Summary length (mean / med / p95) & 21.1 / 21 / 29 words \\
+Compression ratio / Novel 2-grams & 18.36$\times$ / 83.16\% novel bigrams \\
+BPE vocabulary (Model 1) & 10,000 SentencePiece BPE (train-only) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{../../figures/c2_eda.png}
+\caption{XSum article length distribution with 400-token truncation line (left) and summary length (right).}
+\end{figure}
+
+\section{Methodology}
+\subsection{Learning Setting \& Split}
+Supervised text-to-text seq2seq comparing: (1) \textbf{Lead-1} extractive baseline, (2) \textbf{Model 1} (Bi-GRU + Bahdanau attention with 10k train-only SentencePiece BPE, trained 5 epochs on 20k articles), and (3) \textbf{Model 2} (parameter-efficient \texttt{t5-small} [2] fine-tuned 2 epochs on 3.2k articles, top 3 decoder blocks + head unfrozen for CPU budget, evaluated with beam search \textit{k}=2 and \texttt{no\_repeat\_ngram\_size=3}). All three models are tested on the exact same 1,000 test articles.
+
+\subsection{Parameter Settings}
+\begin{table}[t]
+\centering
+\caption{Model architectures \& training settings (16-core CPU, 8 threads).}
+\begin{tabular}{lrr}
+\toprule
+Model & Architecture \& Hyperparameters & Train Time \\
+\midrule
+Lead-1 Baseline & Extractive first sentence of each article & — \\
+Model 1 (Bi-GRU) & Bi-GRU enc (128$\rightarrow$192$\times$2) + GRU dec (256) + Bahdanau attn, src$\le$400, tgt$\le$40, Adam lr=1.5e-3, bs=128, TF=0.5, 5 ep (best val 6.8674 ep 3) & 6,902.4 s (115 min) \\
+Model 2 (t5-small) & \texttt{t5-small} (12.59M/60.51M trainable: top 3 dec blocks+head), src$\le$112, tgt$\le$28, AdamW lr=3e-4, bs=32, 2 ep on 3.2k, beam=2, no\_repeat\_ngram=3 & 917.0 s (15.3 min) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Results and Analysis}
+\subsection{Results}
+\begin{table}[t]
+\centering
+\caption{Test-set ROUGE F1 (\%) \& generation length (n = 1,000). Best in bold.}
+\begin{tabular}{lrrrr}
+\toprule
+Model & ROUGE-1 & ROUGE-2 & ROUGE-L & Avg Len \\
+\midrule
+Lead-1 Baseline & 16.76 & 1.62 & 12.36 & 21.10 \\
+Model 1 (Bi-GRU + Attention) & 16.81 & 2.54 & 14.82 & 21.04 \\
+\textbf{Model 2 (t5-small fine-tuned)} & \textbf{23.61} & \textbf{4.63} & \textbf{17.91} & 17.98 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{../../figures/c2_results.png}
+\caption{Model 1 train/val loss curves (left) and test-set ROUGE-1/2/L comparison (right).}
+\end{figure}
+
+\begin{table}[t]
+\centering
+\caption{Qualitative XSum test examples (Ref vs. Model 1 vs. Model 2).}
+\begin{tabular}{lr}
+\toprule
+Ex. & Reference / Model Outputs \\
+\midrule
+1 & \textbf{Ref:} A woman who was seriously hurt in a fatal hen party motorway crash is now helping other major trauma victims rebuild their lives.\textbf{M1:} A woman who died after a a a a a a a a in a a in a a in a.\textbf{M2:} A woman has been jailed for causing her death by a lorry on a minibus in Liverpool. \\
+2 & \textbf{Ref:} A Tudor manor house has reopened following a £2.2m makeover.\textbf{M1:} The's of the the of the the the in the the the, the the the.\textbf{M2:} A new manor has been restored to its former glory in the city of Stockport. \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Analysis}
+\textbf{Why Lead-1 Under-Performs:} Unlike CNN/DailyMail where opening sentences summarise the story, BBC XSum articles open with narrative hooks and omit the overarching synthesis, yielding \textbf{83.16\% novel summary bigrams} and only 1.62 ROUGE-2 for Lead-1.
+
+\textbf{Hallucination Audit (20 T5 Summaries):} Reading 20 generated Model 2 test summaries against their source articles revealed \textbf{7 / 20 (35\%)} containing factual hallucinations or entity-role conflations. Concrete examples include Ex. 1 (claiming \textit{“a woman has been jailed”} when male minibus driver James Johnson was jailed), Ex. 3 (converting a toddler alligator attack in Florida into \textit{“a young man… killed in a sand attack in Nebraska”}), Ex. 9 (reversing club history to \textit{“joining Wakefield from Leeds”} instead of Catalans Dragons), and Ex. 10 (conflating Coventry’s Ricoh Arena with Northampton).
+
+\textbf{Truncation \& Model 1 Repetition:} Truncating articles at 400 (or 112) tokens drops late-article resolutions and background facts (cutting key context in long 920-word p95 articles). Model 1 suffers severe \textit{word repetition} (e.g., \textit{“a a a a”}, \textit{“the the the”} in Table 4) because greedy decoding lacks coverage penalties or n-gram blocking and its 256-D GRU struggles to track long-range salience under high compression (18.36$\times$). Limitations include CPU-constrained 2-epoch T5 subset fine-tuning.
+
+\section{Conclusion}
+Fine-tuned \texttt{t5-small} with \texttt{no\_repeat\_ngram\_size=3} eliminates RNN repetition and achieves 23.61 ROUGE-1 on XSum, beating Lead-1 by +6.85 ROUGE-1. Full-dataset GPU fine-tuning at 512 tokens with faithfulness reranking would mitigate entity hallucinations.
+
+\section*{AI Use Disclosure}
+I used Antigravity AI Assistant for PyTorch/Transformers boilerplate and report formatting. The following parts were assisted by AI: notebook scaffolding and report layout. I verified this content by executing \texttt{C2\_notebook.ipynb} end-to-end and auditing 20 T5 summaries directly. All experiments, results, and analysis were produced and checked by me, and I take full responsibility for this work.
+
+\section*{References}
+\begin{thebibliography}{9}
+\bibitem{ref1} S. Narayan, S. B. Cohen, and M. Lapata, “Don’t give me the details, just the summary! Topic-aware convolutional neural networks for extreme summarization,” \textit{EMNLP}, 2018.
+\bibitem{ref2} C. Raffel et al., “Exploring the limits of transfer learning with a unified text-to-text transformer,” \textit{JMLR}, vol. 21, pp. 1–67, 2020.
+\end{thebibliography}
+
+
+\balance
+\end{document}
