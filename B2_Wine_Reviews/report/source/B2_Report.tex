@@ -1,0 +1,125 @@
+\documentclass[10pt,conference,a4paper]{IEEEtran}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{hyperref}
+\usepackage{balance}
+
+\begin{document}
+
+\twocolumn[
+\begin{center}
+{\small \textsc{The University of Lahore $\bullet$ Department of Intelligent Systems $\bullet$ AI-101 Introduction to Artificial Intelligence}}\\[3pt]
+{\LARGE \textbf{Task B2: Predicting Wine Critic Scores from Tasting Notes and Metadata}}\\[4pt]
+{\normalsize Abdullah Masood \quad|\quad Roll No.\ 70177807 \quad|\quad Section BSRAI-B (5th Semester)}\\[2pt]
+{\footnotesize Repository: \url{https://github.com/70177807-rgb/AI101-ML-Assignment-70177807} \quad|\quad Instructor: Dr.\ Muhammad Awais, AI Architect}
+\end{center}
+\vspace{4pt}\hrule\vspace{6pt}
+]
+
+\section{Introduction}
+Wine critic ratings (80–100 points) reflect both bottle price/origin and nuanced sensory language in tasting notes. After strictly deduplicating 111,471 exact duplicate descriptions before splitting, \textbf{Ridge Regression} combining \texttt{log(price)}, categorical metadata, and 20k-feature TF-IDF tasting notes achieved a test \textbf{RMSE of 1.4702} (MAE \textbf{1.1490}, \textit{R}$^{2}$ = \textbf{0.7834}), improving \textit{R}$^{2}$ by +0.2511 over metadata alone.
+
+\section{Problem Statement}
+Given a review \textit{\textbf{x} = (\textbf{x}$_{meta}$, \textbf{x}$_{text}$)} comprising price, geographical/varietal metadata, taster name, and a ~40-word tasting description, learn \textit{f : \textbf{x} $\rightarrow$ y $\in$ [80, 100]} predicting critic points. Success is evaluated by test MAE, RMSE, and \textit{R}$^{2}$, with error audited across score bands.
+
+\section{Dataset Used}
+We use the WineEnthusiast Wine Reviews corpus [1] (280,901 combined reviews across 13 columns via Hugging Face \texttt{spawn99/wine-reviews}). Because raw reviews contain massive cross-edition duplication, we deduplicate exact \texttt{description} strings \textit{before} splitting, leaving 169,430 unique reviews. Both \texttt{log(price)} (\textit{r} = 0.6139 with points) and description word count (\textit{r} = 0.5010) correlate strongly with score. We add a \texttt{price\_missing} flag, median-impute \texttt{log(price)}, one-hot encode top-40 categories per field (“Other”), and extract TF-IDF 1–2 grams.
+
+\section{Dataset Statistics}
+\begin{table}[t]
+\centering
+\caption{Dataset statistics (WineEnthusiast deduplicated).}
+\begin{tabular}{lr}
+\toprule
+Property & Value \\
+\midrule
+Samples (after deduplication) & 169,430 (removed 111,471 exact dupes from 280,901) \\
+Features (num / cat / text) & 3 / 5 / 1 (20,183 combined features) \\
+Target range / mean $\pm$ sd & 80–100 points / 88.24 $\pm$ 3.14 \\
+Missing price (\%) / Desc. words & 7.56\% / mean 40.4 (median 40) \\
+Train / validation / test & 135,544 (80\%) / 16,943 (10\%) / 16,943 (10\%) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{../../figures/b2_eda.png}
+\caption{Critic points distribution (left), log(price) distribution (middle, r=0.61), and top countries (right).}
+\end{figure}
+
+\section{Methodology}
+\subsection{Learning Setting}
+Supervised regression comparing Mean Baseline, Ridge Regression, SGDRegressor, and LightGBM on sparse combined features inside a leakage-free \texttt{ColumnTransformer} [2].
+
+\subsection{Data Split Approach}
+After pre-split deduplication, an 80/10/10 split (\texttt{random\_state=42}) allocates 135,544 train, 16,943 validation, and 16,943 test reviews. Imputers, scalers, encoders, and TF-IDF fit exclusively on train; models are tuned on validation RMSE.
+
+\subsection{Parameter Settings}
+\begin{table}[t]
+\centering
+\caption{Hyperparameter search and validation selections.}
+\begin{tabular}{lrr}
+\toprule
+Model & Search space & Selected \\
+\midrule
+Mean Baseline & DummyRegressor(mean) & mean = 88.24 \\
+Ridge Regression & $\alpha$ $\in$ {1.0, 3.0, 10.0, 30.0} & $\alpha$ = 3.0 \\
+SGDRegressor & $\alpha$ $\in$ {1e-5, 1e-4, 1e-3} & $\alpha$ = 1e-5 \\
+LightGBM & n $\in$ {150, 250}, leaves=31, lr=0.1 & n = 250, leaves = 31 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Results and Analysis}
+\subsection{Results}
+\begin{table}[t]
+\centering
+\caption{Test-set results (n = 16,943) \& modality ablation.}
+\begin{tabular}{lrrr}
+\toprule
+Model / Modality & MAE & RMSE & R² \\
+\midrule
+Mean Baseline & 2.5779 & 3.1591 & 0.0000 \\
+SGDRegressor (Combined) & 1.2292 & 1.5808 & 0.7496 \\
+LightGBM (Combined) & 1.1920 & 1.5263 & 0.7666 \\
+\textbf{Ridge (Combined)} & \textbf{1.1490} & \textbf{1.4702} & \textbf{0.7834} \\
+Ablation: Metadata-only (Ridge/LGB) & 1.7133 / 1.6052 & 2.1604 / 2.0362 & 0.5323 / 0.5846 \\
+Ablation: Text-only (Ridge/LGB) & 1.3079 / 1.3785 & 1.6649 / 1.7567 & 0.7222 / 0.6908 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{../../figures/b2_results.png}
+\caption{Residual scatter plot (left) and MAE across true critic points bands for Ridge (right).}
+\end{figure}
+
+\subsection{Analysis}
+\textbf{Value of Tasting Notes:} Metadata alone reaches \textit{R}$^{2}$ = 0.5323 (Ridge) / 0.5846 (LightGBM), whereas text-only reaches 0.7222 and combined Ridge reaches \textbf{0.7834} (+0.2511 \textit{R}$^{2}$ over Ridge metadata, cutting RMSE from 2.1604 to 1.4702). Ridge beats LightGBM here because high-dimensional sparse lexical features combine additively across 20,000 n-grams.
+
+\textbf{Lexical Coefficients:} Top Ridge words pushing scores UP are \textit{beautiful} (+6.59), \textit{delicious} (+6.34), \textit{gorgeous} (+6.24), \textit{complex} (+5.99), and numeric score tokens like \textit{94} (+5.63); words pushing scores DOWN are \textit{lacks} (-6.59), \textit{sour} (-4.83), \textit{vegetal} (-4.74), \textit{strange} (-4.70), and \textit{thin} (-4.50).
+
+\textbf{Extremes \& Regression to the Mean:} Band MAE is lowest near the 88.24 mean (\textbf{85–89: 1.004}; 90–94: 1.225) and worst at the tails (\textbf{80–84: 1.443}, mean pred 84.20; \textbf{95–100: 1.901}, mean pred 93.92). Under squared-error loss with noisy text, conditional expectations shrink predictions toward the population mean, compressing extremes.
+
+\textbf{Leakage Without Deduplication:} Splitting the raw 280,901 rows without deduplication causes \textbf{17,979 / 28,091 (64.00\%)} of test descriptions to appear verbatim in training, artificially inflating test \textit{R}$^{2}$ and invalidating generalisation.
+
+\section{Conclusion}
+Pre-split deduplication prevents 64\% test leakage, and Ridge regression fusing 20k tasting-note TF-IDF features with \texttt{log(price)} and origin reaches 1.4702 RMSE. Future work could apply quantile loss or pretrained transformers to reduce tail shrinkage.
+
+\section*{AI Use Disclosure}
+I used Antigravity AI Assistant for boilerplate code and report formatting. All deduplication checks, modality ablations, band evaluations, and coefficient inspections were executed directly in \texttt{B2\_notebook.ipynb}.
+
+\section*{References}
+\begin{thebibliography}{9}
+\bibitem{ref1} Z. Thoutt, “Wine Reviews (WineEnthusiast 130k/150k),” Kaggle / Hugging Face, 2017.
+\bibitem{ref2} F. Pedregosa et al., “Scikit-learn: Machine learning in Python,” \textit{JMLR}, vol. 12, pp. 2825–2830, 2011.
+\end{thebibliography}
+
+
+\balance
+\end{document}
